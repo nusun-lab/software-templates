@@ -5,3 +5,4 @@ implementationProfile: spring-boot-openapi
 implementsApi: true
 apiRef: api:cf-idp-integration-tests/reviews
 providedApiVersion: v1.2.3
+consumedApis: []
