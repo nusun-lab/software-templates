@@ -46,11 +46,25 @@ placement is not implemented in `v1.0.0`.
 For Git-based authoring, review and merge the authored `specification.yaml` in the API repository
 before merging its System wiring PR. The wiring starts publication. Check the successful PipelineRun
 and use the clone TaskRun's `COMMIT` to retrieve the exact version from Apicurio. Select that SHA
-when scaffolding the provider. A mock response from the Camel starter confirms the scaffold works.
-Implement each operation in the Component and verify the real HTTP responses on the deployed Route.
+when scaffolding the provider. Check the generated Maven configuration against the same version.
+
+For a Quarkus Camel provider, keep the generated OpenAPI binding in `ApiRoute`. Give each operation
+a unique `operationId` before publication. For example, implement `operationId: createCart` with
+`from("direct:createCart")` and a processor in the Component. The starter deliberately mocks missing
+operations. If a request still returns an example, compare the case and spelling of the consumer
+endpoint with the operation ID in the downloaded specification. A successful mock cannot prove a
+write. Read the record back and exercise rejection paths. Check the actual status, media type and
+body over HTTP, especially when the implementation handles raw JSON instead of using Camel's
+default JSON binding.
+
+## Select the source host
 
 GitHub is the default. A platform using Gitea can configure `spec.platform.tenantScm.provider`
 as `gitea` and set `spec.platform.tenantScm.host` on its trusted target. This requires compatible
-Scaffolder actions for publication, registration, webhooks and pull requests. ApplicationSets poll
+Scaffolder actions for publication, registration, webhooks and pull requests. The provider setting
+alone does not install those actions. The source templates use `publish:github`, `github:webhook`
+and `publish:github:pull-request`. A Gitea installation can translate the annotated templates at
+catalog ingestion and register the corresponding Gitea actions. Check the steps on the catalog
+entity against the Scaffolder action list, including host mapping and action inputs. ApplicationSets poll
 for changes. For release tags use charts supporting `webhook.releaseEvent` on APIs and
 `build.webhook.releaseEvent` on Components. Development builds continue to use push events.
