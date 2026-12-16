@@ -24,7 +24,11 @@ without a Git write credential.
 
 ## Implement the provided API
 
-Keep the OpenAPI binding in `ApiRoute`. After Maven initialization, check
+Keep the OpenAPI binding in `ApiRoute`. In `pom.xml`, the Apicurio execution
+`download-openapi-contracts` downloads the pinned version during `initialize`.
+Maven copies the result onto the classpath through `build/resources`. Keep this
+generated file out of Git. After `mvn process-resources`, compare
+`target/classes/${{ values.provided_api.contract_file }}` with
 `target/generated-resources/openapi/${{ values.provided_api.contract_file }}` for the exact
 `operationId` of each operation. For example, implement `getItem` with a route that starts
 at `from("direct:getItem")`. Missing operations still return mock responses. Verify writes
@@ -34,12 +38,60 @@ Adding a second mapping with `rest().get(...)` can make contract paths return 40
 For an extra browser page, a separate `from("platform-http:/?httpMethodRestrict=GET")`
 route can serve HTML. Give extra HTTP routes distinct early startup orders such as
 `.startupOrder(1)` and check both the page and the API after a cold start.
+In a Quarkus test, inject `@TestHTTPResource URI base` and use `base.resolve("/")`.
+Appending a slash to the test URL can send `//` instead. In browser tests, wait for
+the specific response and the corresponding rendered state after each action.
 {%- if values.consumed_apis | length > 0 %}
 
 Check each [consumed API](#consumed-apis) host against the actual provider Service and port.
 An API and its provider can have different names. Verify DNS and network access from the
 running client. The build pod has no sibling service on localhost. Start a test fixture
 on a free port in the test suite and run `mvn -B clean verify` before testing live calls.
+
+### Isolate the consumed service in tests
+
+For a local HTTP example, add `PeerFixture.java` in your test package. Register it on
+the relevant `@QuarkusTest` with
+`@io.quarkus.test.common.QuarkusTestResource(value = PeerFixture.class, restrictToAnnotatedClass = true)`.
+The resource starts before application configuration is read. It overrides only the
+first consumed host. Replace the probe with responses from the pinned contract.
+
+```java
+import com.sun.net.httpserver.HttpServer;
+import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.util.Map;
+
+public class PeerFixture implements QuarkusTestResourceLifecycleManager {
+    private HttpServer server;
+
+    public Map<String, String> start() {
+        try {
+            server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        server.createContext("/probe", request -> {
+            try (request) {
+                request.sendResponseHeaders(204, -1);
+            }
+        });
+        server.start();
+        return Map.of("openapi.client.${{ values.consumed_apis[0].alias }}.host",
+                "http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    public void stop() {
+        if (server != null) server.stop(0);
+    }
+}
+```
+
+Use unique data per test or reset fixture state before each case. A successful probe
+only checks fixture wiring. Exercise your own endpoint and assert the downstream
+request and its effect, including the response to a rejected write.
 {%- endif %}
 {%- endif %}
 

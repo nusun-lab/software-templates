@@ -260,6 +260,11 @@ test.each([
       expect(readme.includes('mvn -B clean verify')).toBe(
         provider && selection.consumed_apis.length > 0,
       );
+      const fixture = provider && selection.consumed_apis.length > 0;
+      expect(readme.includes('class PeerFixture')).toBe(fixture);
+      if (fixture) {
+        expect(readme).toContain(`Map.of("openapi.client.${selection.consumed_apis[0].alias}.host"`);
+      }
       if (provider) {
         const guide = readme.split('## Release and Promotion')[0];
         expect(guide).toContain(`target/generated-resources/openapi/${selection.provided_api.contract_file}`);
