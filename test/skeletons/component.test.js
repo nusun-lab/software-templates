@@ -214,9 +214,15 @@ describe('Component implementation profiles', () => {
   );
 });
 
-test.each(Object.entries(scenarios))(
-  'Component base renders clean catalog metadata for %s API selection',
-  async (scenario, selection) => {
+test.each([
+  ...Object.entries(scenarios).map(([name, selection]) =>
+    [name, 'spring-boot-openapi', selection]),
+  ['basic', 'quarkus-camel-openapi', scenarios.basic],
+  ['provider', 'quarkus-camel-openapi', {provided_api: providedApi, consumed_apis: []}],
+  ['cross-system', 'quarkus-camel-openapi', scenarios['cross-system']],
+])(
+  'Component base renders catalog and README for %s with %s',
+  async (scenario, profile, selection) => {
     const destination = await fs.mkdtemp(
       path.join(os.tmpdir(), 'component-base-'),
     );
@@ -236,8 +242,8 @@ test.each(Object.entries(scenarios))(
           domainOrg: 'contract-first-idp',
           domainRepo: 'storefront-domain',
           repositoryName: 'registry-verification',
-          implementationProfile: 'spring-boot-openapi',
-          buildProfile: 'spring-boot',
+          implementationProfile: profile,
+          buildProfile: profile === 'spring-boot-openapi' ? 'spring-boot' : 'quarkus-native',
           owner: 'group:default/domain-maintainers',
           systemRef: 'system:cf-idp-integration-tests/storefront',
           schemaRegistryApiUrl:
@@ -247,6 +253,17 @@ test.each(Object.entries(scenarios))(
           ...selection,
         },
       });
+
+      const readme = await fs.readFile(path.join(destination, 'README.md'), 'utf8');
+      const provider = profile === 'quarkus-camel-openapi' && Boolean(selection.provided_api);
+      expect(readme.includes('from("direct:getItem")')).toBe(provider);
+      expect(readme.includes('mvn -B clean verify')).toBe(
+        provider && selection.consumed_apis.length > 0,
+      );
+      if (provider) {
+        const guide = readme.split('## Release and Promotion')[0];
+        expect(guide).toContain(`target/generated-resources/openapi/${selection.provided_api.contract_file}`);
+      }
 
       const catalog = YAML.parse(
         await fs.readFile(

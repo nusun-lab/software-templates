@@ -20,6 +20,29 @@ without a Git write credential.
 2. Wait for the Component environment, runtime, and initial build to become healthy.
 3. Confirm that the `git-<full-commit-sha>` image exists before creating a human release.
 
+{%- if values.implementationProfile == 'quarkus-camel-openapi' and values.provided_api %}
+
+## Implement the provided API
+
+Keep the OpenAPI binding in `ApiRoute`. After Maven initialization, check
+`target/generated-resources/openapi/${{ values.provided_api.contract_file }}` for the exact
+`operationId` of each operation. For example, implement `getItem` with a route that starts
+at `from("direct:getItem")`. Missing operations still return mock responses. Verify writes
+by reading back state and testing a rejected request.
+
+Adding a second mapping with `rest().get(...)` can make contract paths return 404.
+For an extra browser page, a separate `from("platform-http:/?httpMethodRestrict=GET")`
+route can serve HTML. Give extra HTTP routes distinct early startup orders such as
+`.startupOrder(1)` and check both the page and the API after a cold start.
+{%- if values.consumed_apis | length > 0 %}
+
+Check each [consumed API](#consumed-apis) host against the actual provider Service and port.
+An API and its provider can have different names. Verify DNS and network access from the
+running client. The build pod has no sibling service on localhost. Start a test fixture
+on a free port in the test suite and run `mvn -B clean verify` before testing live calls.
+{%- endif %}
+{%- endif %}
+
 ## Release and Promotion
 
 ```text
