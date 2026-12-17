@@ -4,7 +4,7 @@
 contracts. It consumes both upstream contracts through root `release.yaml`:
 
 ```yaml
-version: 1.0.0
+version: 1.1.0
 requires:
   platformComponents: ">=1.0.0 <2.0.0"
   developerCharts: ">=1.0.0 <2.0.0"

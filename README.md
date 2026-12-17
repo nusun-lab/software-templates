@@ -46,10 +46,12 @@ To onboard a tenant, follow [Getting started](docs/getting-started.md).
 
 ## Independent Release
 
-This repository starts at `1.0.0` and declares compatible dependency ranges independently:
+The 1.1.0 candidate keeps the GitHub defaults. Existing GitHub installations can
+upgrade within the ranges below. For Gitea release tags, select developer-charts
+1.1.0 alongside these templates. See [adoption and upgrade](docs/getting-started.md#upgrade-to-110).
 
 ```text
-software-templates:  v1.0.0
+software-templates:  v1.1.0
 platform-components: >=1.0.0 <2.0.0
 developer-charts:    >=1.0.0 <2.0.0
 ```

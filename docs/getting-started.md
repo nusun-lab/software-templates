@@ -7,11 +7,11 @@ The platform team first registers one or more Backstage `Resource` entities whos
 `spec.platform`, including the mutable configuration repository and branch, tenant-admission path,
 runtime endpoints, and immutable dependency versions. Templates consume the fetched entity directly.
 
-Before running a golden path, verify that the target GitHub organization already exists, the
+For GitHub, verify that the target organization already exists, the
 CF-IDP GitHub App is installed in it, and the fixed `domain-maintainers`, `domain-contributors`, and
 `domain-viewers` teams exist. The templates grant those teams `maintain`, `push`, and `pull`
-respectively; they do not create teams. Multiple Domains in one organization intentionally share
-those role populations. Use separate GitHub organizations when independent populations are
+respectively. Create the teams before provisioning. Multiple Domains in one organization intentionally share
+those role populations. Use separate organizations when independent populations are
 required.
 
 Then run **Create Tenant Domain** and provide identity, a platform target, an ordered lifecycle,
@@ -39,7 +39,7 @@ The System repository receives the same two GitOps push webhooks because its con
 ApplicationSets.
 
 The target reference reserves a future placement seam, but environment-level multi-cluster
-placement is not implemented in `v1.0.0`.
+placement remains unsupported.
 
 ## Verify the contract before implementing a service
 
@@ -65,6 +65,37 @@ branch and generated files, catalog registration, webhook and parent pull reques
 on repository creation can be a consequence of that first failure. Keep useful work and
 ask the repository owner to reconcile partial resources before resubmitting. After recovery,
 verify the intended System wiring and the first publication or build.
+
+## Upgrade to 1.1.0
+
+After release, select `v1.1.0` in the platform's template dependency and refresh
+the catalog Location. Keep shared files and skeletons at that same revision.
+Inspect all seven processed Templates. GitHub installations can retain existing
+1.x charts and omit `tenantScm`. This release fixes branch resolution at
+registration, quotes generated descriptions and documents contract publication,
+API selection, generated Camel resources and tests. Existing repositories keep
+their contents, webhooks and delivery settings.
+
+For Gitea, adopt [developer-charts 1.1.0](https://github.com/contract-first-idp/developer-charts/pull/34)
+first. Use an integration that can create repositories, grant existing teams,
+protect branches, push content, open PRs and register hooks. Give maintainers
+and contributors write access to code and pull requests, and viewers read
+access. Ensure the integration can also write the platform admission PR.
+Select the tenant host and provider together on the trusted target.
+
+```yaml
+spec:
+  platform:
+    tenantScm:
+      provider: gitea
+      host: git.example.org
+```
+
+For existing Gitea APIs and Components, review the System values and the
+repository hooks together. Subscribe to push and create, and select the
+chart's create event for tag releases. Check a main push and a disposable
+release tag independently. Expect one release run per tag. Restore both
+settings before rolling back to charts that only process push events.
 
 ## Select the source host
 
