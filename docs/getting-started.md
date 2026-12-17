@@ -77,3 +77,18 @@ catalog ingestion and register the corresponding Gitea actions. Check the steps 
 entity against the Scaffolder action list, including host mapping and action inputs. ApplicationSets poll
 for changes. For release tags use charts supporting `webhook.releaseEvent` on APIs and
 `build.webhook.releaseEvent` on Components. Development builds continue to use push events.
+
+### Descriptor registration
+
+Leave `catalogInfoPath` unset on the five publisher registrations. GitHub publishes a
+`/blob/main` URL without a trailing slash. The default `/catalog-info.yaml` keeps the branch,
+whereas a relative filename replaces it. The Gitea adapter must return a directory URL
+ending in `/src/branch/main/` and supply `catalog-info.yaml` during catalog processing.
+Check the saved location and the finalized entity on the intended branch. A task dry run
+alone cannot establish which source supplies the entity.
+
+Registration covers new repositories outside discovery. For recovery in an empty catalog,
+configure discovery for each tenant organization, with the descriptor on the configured
+default branch. Check the source repository and any referenced API definition before
+retrying a failed registration. See the adapter's ownership rules before combining a
+static location or explicit registration with discovery of the same URL.

@@ -37,3 +37,18 @@ test.each([undefined, 'github', 'gitea'])('SCM selection for %s', provider => {
     expect(build.webhook?.releaseEvent).toBe(provider === 'gitea' ? 'create' : undefined);
   }
 });
+
+test.each(['domain', 'system', 'api', 'component', 'resource'])(
+  '%s registers from the publisher using the integration default',
+  kind => {
+    const template = YAML.parse(read(`templates/${kind}/template.yaml`));
+    expect(template.metadata.annotations['backstage-gitea.io/github-compatible']).toBe('true');
+    const steps = template.spec.steps;
+    expect(steps.find(s => s.id === 'publish').action).toBe('publish:github');
+    // GitHub publishes /blob/main without a trailing slash. A relative
+    // descriptor replaces main. Let the Gitea processor supply its own path.
+    expect(steps.find(s => s.action === 'catalog:register').input).toEqual({
+      repoContentsUrl: '${{ steps.publish.output.repoContentsUrl }}',
+    });
+  },
+);
