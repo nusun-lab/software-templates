@@ -27,7 +27,11 @@ spec:
             catalogFilter: [{kind: System}]
         specificationFile:
           title: OpenAPI document (optional)
-          description: Upload a self-contained OpenAPI YAML or JSON document, or leave blank to start with a fresh OpenAPI 3.1 scaffold.
+          description: >-
+            Upload a self-contained OpenAPI YAML or JSON document. Leaving this blank creates
+            an OpenAPI 3.1 document with empty paths. In that case, author and review the
+            operations in the API repository before merging the System pull request that
+            starts initial publication.
           type: string
           format: data-url
           ui:options:

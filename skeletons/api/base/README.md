@@ -5,9 +5,12 @@ the Schema Registry contains validated, immutable publications of Git revisions.
 
 ## After Creation
 
-1. Review and merge the API pull request in the parent System repository.
-2. Wait for the API Application and initial publication PipelineRun to succeed.
-3. Verify the commit-SHA version in the Schema Registry before selecting this API in a Component.
+1. Review `specification.yaml` in this API repository. If you started with empty paths,
+   add the operations with unique `operationId` values and merge the reviewed contract here.
+2. Merge the wiring pull request in the parent System repository. This activates publication
+   from the API repository's default branch.
+3. Wait for the API Application and publication PipelineRun to succeed. Verify the
+   [published content](#registry-coordinates) before selecting this API in a Component.
 
 An API is consumable only after its initial publication succeeds. Components do not fall back to
 Git or catalog content when the selected Registry artifact is absent.
@@ -58,6 +61,27 @@ Internal `#/...` references are supported. Relative references to files outside
 The Maven POM uses the official Apicurio Registry Maven plugin. The System-owned Pipeline validates
 the initial revision and every later main push, then publishes a version named with the exact Git
 commit SHA.
+
+For Apicurio Registry v3, set `COMMIT` to the full SHA reported by the API PipelineRun's
+`clone` TaskRun. From a checkout of this API repository containing that commit, compare
+the published document with the Git revision you reviewed. Use the merge commit for a
+merged change and check that its contract matches the approved pull request.
+
+```bash
+registry='${{ values.schemaRegistryApiUrl }}'
+artifact="${registry%/}/groups/${{ values.registryGroupId }}/artifacts/${{ values.api_id }}"
+(
+  set -eo pipefail
+  published=$(mktemp)
+  trap 'rm -f "$published"' EXIT
+  curl -fsS "$artifact/versions/${COMMIT:?Set COMMIT to the API clone SHA}/content" -o "$published"
+  git show "$COMMIT:specification.yaml" | diff -u - "$published"
+)
+```
+
+If the lookup fails, check the publication task and the group, artifact and version above.
+The catalog can contain the API before its first publication. The separate ruleset clone
+and the Component build have their own commits.
 
 ## Version Selection
 

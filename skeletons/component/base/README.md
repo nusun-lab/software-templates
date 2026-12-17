@@ -41,6 +41,8 @@ route can serve HTML. Give extra HTTP routes distinct early startup orders such 
 In a Quarkus test, inject `@TestHTTPResource URI base` and use `base.resolve("/")`.
 Appending a slash to the test URL can send `//` instead. In browser tests, wait for
 the specific response and the corresponding rendered state after each action.
+For a list filtered by status, a successful update may remove the item from view.
+Select the new status and find the item again by ID after the page renders.
 {%- if values.consumed_apis | length > 0 %}
 
 Check each [consumed API](#consumed-apis) host against the actual provider Service and port.
@@ -158,7 +160,7 @@ artifact selection.
 ## API Dependencies
 
 The generated build configuration records each selected contract and downloads it from the Schema
-Registry. The selection behavior is the same across implementation profiles:
+Registry. Match each selected version to its own group and artifact.
 
 | Selection | Build behavior |
 | --- | --- |
@@ -176,7 +178,8 @@ server types and each consumed API's client types under `src/generated/`; genera
 factories live in `src/generated/clients.ts`.
 {%- else %}
 Java builds download contracts during Maven `initialize` and write them under
-`target/generated-resources/openapi`.
+`target/generated-resources/openapi`. In the Maven download configuration a floating
+`latest` selection omits the artifact’s `<version>` element.
 {%- endif %}
 
 {%- if values.provided_api %}

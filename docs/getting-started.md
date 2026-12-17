@@ -57,6 +57,15 @@ write. Read the record back and exercise rejection paths. Check the actual statu
 body over HTTP, especially when the implementation handles raw JSON instead of using Camel's
 default JSON binding.
 
+## Check a partially completed scaffolding task
+
+Use the task link or task ID in Developer Hub to inspect the failing step and its events.
+A repository can exist even if the first push timed out. Before retrying, check the default
+branch and generated files, catalog registration, webhook and parent pull request. A conflict
+on repository creation can be a consequence of that first failure. Keep useful work and
+ask the repository owner to reconcile partial resources before resubmitting. After recovery,
+verify the intended System wiring and the first publication or build.
+
 ## Select the source host
 
 GitHub is the default. A platform using Gitea can configure `spec.platform.tenantScm.provider`

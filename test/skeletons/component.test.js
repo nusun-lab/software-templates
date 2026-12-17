@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const {XMLValidator} = require('fast-xml-parser');
+const {XMLParser, XMLValidator} = require('fast-xml-parser');
 const YAML = require('yaml');
 const {
   consumedApis,
@@ -187,12 +187,23 @@ describe('Component implementation profiles', () => {
           continue;
         }
 
-        for (const api of selection.consumed_apis) {
-          expect(pom).toContain(api.contract_file);
+        const {project} = new XMLParser({parseTagValue: false}).parse(pom);
+        const registry = project.build.plugins.plugin.find(plugin =>
+          plugin.artifactId === 'apicurio-registry-maven-plugin');
+        const download = registry.executions.execution;
+        expect(download.phase).toBe('initialize');
+        const contracts = download.configuration.artifacts.artifact;
+        const selected = [selection.provided_api, ...selection.consumed_apis];
+        expect(contracts).toHaveLength(selected.length);
+        for (const api of selected) {
+          const contract = contracts.find(item =>
+            item.file === '${project.build.directory}/generated-resources/openapi/' + api.contract_file);
+          expect(contract).toMatchObject({
+            groupId: api.registry_group_id,
+            artifactId: api.registry_artifact_id,
+          });
+          expect(contract.version).toBe(api.version === 'latest' ? undefined : api.version);
         }
-
-        expect(pom).toContain('<version>v2.1.3</version>');
-        expect(pom).toContain(`<version>${exactSha}</version>`);
 
         if (profile !== 'spring-boot-openapi') {
           expect(generated).toMatch(
@@ -277,16 +288,11 @@ test.each([
         ),
       );
 
-      expect(
-        catalog.spec.providesApis || [],
-      ).toHaveLength(
-        selection.provided_api ? 1 : 0,
+      expect(catalog.spec.providesApis || []).toEqual(
+        selection.provided_api ? [selection.provided_api.ref] : [],
       );
-
-      expect(
-        catalog.spec.consumesApis || [],
-      ).toHaveLength(
-        selection.consumed_apis.length,
+      expect(catalog.spec.consumesApis || []).toEqual(
+        selection.consumed_apis.map(api => api.ref),
       );
     } finally {
       await fs.rm(destination, {

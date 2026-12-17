@@ -43,10 +43,17 @@ spec:
             - Spring Boot Camel OpenAPI Java DSL
             - Spring Boot OpenAPI
             - Node.js OpenAPI
-        implementsApi: {title: Provides an API, type: boolean, default: false}
+        implementsApi:
+          title: Provides an API
+          description: Select this when the Component implements a contract. A service may also call other APIs.
+          type: boolean
+          default: false
         consumedApis:
           title: Consumed APIs
-          description: APIs this component calls and the contract version each build should use.
+          description: >-
+            Select the APIs this Component calls. For each one, choose a version published
+            under that API's Registry group and artifact. Scaffolding reads these contracts
+            immediately. Check the provider Service name and port before calling it.
           type: array
           default: []
           items:
@@ -90,6 +97,7 @@ spec:
                 implementsApi: {const: true}
                 apiRef:
                   title: Provided API
+                  description: Choose the contract served by this Component. List dependencies separately under Consumed APIs.
                   type: string
                   ui:field: EntityPicker
                   ui:options:
@@ -99,7 +107,10 @@ spec:
                         spec.type: openapi
                 providedApiVersion:
                   title: Provided API contract version
-                  description: Use latest only when accepting a floating contract; prefer a release such as v2.1.3 or an exact 40-character Git SHA.
+                  description: >-
+                    Use a published release such as v2.1.3 or the 40-character clone COMMIT
+                    from this API's publication run. OpenAPI info.version is separate.
+                    Choose latest only for a floating dependency.
                   type: string
                   default: latest
                   pattern: '^(latest|v[0-9]+(\.[0-9]+){0,2}(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?|[0-9a-fA-F]{40})$'
